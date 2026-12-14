@@ -4,7 +4,7 @@ import os
 
 from fastapi import FastAPI, HTTPException, Response, status
 
-from app.models import HealthResponse, Task, TaskCreate, TaskUpdate, VersionResponse
+from app.models import HealthResponse, Task, TaskCreate, TaskUpdate, VersionResponse, AboutResponse
 from app.store import store
 
 # Configuration read from environment variables, with default values.
@@ -46,6 +46,11 @@ def get_task(task_id: int):
     if task is None:
         raise _not_found(task_id)
     return task
+
+@app.get("/about", response_model=AboutResponse, tags=["system"])
+def about():
+    return {"description": "API de gestion de tâches", "team": "Binôme Kevin-Abdel"}
+
 
 
 @app.post(
