@@ -23,6 +23,7 @@ The project is intentionally simple:
 9. [Commit messages](#9-commit-messages)
 10. [Project structure](#10-project-structure)
 11. [Troubleshooting](#11-troubleshooting)
+12. [Launch with Docker](#12-launch-with-docker)
 
 ## 1. Prerequisites
 
@@ -335,6 +336,9 @@ taskBoard/
 ├── pytest.ini           pytest configuration
 ├── .pre-commit-config.yaml  Git hook checking commit messages
 ├── requirements.txt     pinned dependencies
+├── dockerfile           image definition for the API
+├── compose.yaml         Docker Compose service (port 8080)
+├── .dockerignore        files excluded from the build context
 ├── .gitignore           files not to version (.venv, caches…)
 └── README.md
 ```
@@ -392,74 +396,88 @@ The hook is not enabled in this clone. Activate the virtual environment and run 
 
 **`pre-commit: command not found`**
 The virtual environment is not active, or the dependencies are not installed (see sections 2 and 3).
-## Règle de collaboration
 
-Avant de fusionner : exécuter les tests.
+## 12. Launch with Docker
 
-Avant de fusionner : faire relire  la modification.
-## Lancer TaskBoard avec Docker
-### Prérequis
-- Docker installé (Docker Desktop ou Docker Engine)
-- Docker Compose v2 (commande `docker compose`)
+This section is enough to run TaskBoard after pulling the branch. You do **not** need a local Python install or a virtual environment.
 
-Vérification :
+### Prerequisites
+
+- **Docker** installed and running (Docker Desktop on Windows/macOS, or Docker Engine on Linux);
+- **Docker Compose** v2 (`docker compose` plugin).
+
+Check:
+
 ```bash
 docker --version
 docker compose version
 ```
 
-### Lancement
-À la racine du projet :
+### Start
+
+From the project root (the folder that contains `compose.yaml` and this README):
+
+```bash
+docker compose up --build
+```
+
+In the background:
+
 ```bash
 docker compose up -d --build
 ```
 
-L'API est ensuite accessible sur http://127.0.0.1:8080
+The API is available on port **8080** (`127.0.0.1:8080` → container port `8000`).
 
-### Documentation de l'API
-La documentation interactive est disponible sur :
-http://127.0.0.1:8080/docs
+### Docs and quick check
+
+- Swagger UI: <http://127.0.0.1:8080/docs>
+- Health: <http://127.0.0.1:8080/health> → `{"status":"ok"}`
 
 ### Logs
+
 ```bash
 docker compose logs -f api
 ```
-(`Ctrl + C` pour quitter l'affichage des logs)
 
-### Arrêt
+### Stop
+
 ```bash
 docker compose down
 ```
-### Limite : stockage en mémoire
-Les tâches sont stockées uniquement en mémoire vive. Elles sont perdues à chaque redémarrage ou arrêt du conteneur (`docker compose restart`, `docker compose down`…). Ajouter un volume ne suffit pas, car l'application n'écrit pas ses tâches dans un fichier. Pour les conserver, il faudrait les enregistrer dans un fichier ou une base de données (par exemple SQLite), puis monter un volume sur ce dossier.
-## Livraison (release 1.0.1)
 
-La configuration de livraison est dans `compose.release.yaml`. Elle utilise l'image
-`taskboard:1.0.1` (sans build) et publie l'API uniquement en local sur le port 8080.
+If you started in the foreground with `docker compose up`, you can also stop with `Ctrl+C`, then run `docker compose down` to remove the containers.
 
-### 1. Construire l'image
+### In-memory storage
+
+Tasks are stored **in memory** inside the container. They are lost when the container stops, restarts, or is recreated (`docker compose down`, rebuild, crash, etc.). There is no database and no persistence volume in this setup.
+
+## Règle de collaboration
+
+Avant de fusionner : exécuter les tests.
+
+Avant de fusionner : faire relire  la modification.
+
+## Release delivery
+
+Build the image, then start the stack with `compose.release.yaml` (image `taskboard:1.0.1`, no local build step):
 
 ```bash
 docker build -t taskboard:1.0.1 .
-```
-
-### 2. Lancer avec le fichier release
-
-```bash
 docker compose -f compose.release.yaml up -d
 ```
 
-### 3. Vérifier
+Check that the API answers:
 
 ```bash
-docker compose -f compose.release.yaml ps      # le service api doit être "running"
-docker compose -f compose.release.yaml logs api
-curl http://127.0.0.1:8080/
+curl http://127.0.0.1:8080/health
+# {"status":"ok"}
+
+curl http://127.0.0.1:8080/version
+# {"name":"TaskBoard","version":"1.0.1"}
 ```
 
-L'API répond sur http://127.0.0.1:8080 (port 8000 dans le conteneur).
-
-### 4. Arrêter
+Stop:
 
 ```bash
 docker compose -f compose.release.yaml down

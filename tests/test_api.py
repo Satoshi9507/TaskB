@@ -65,6 +65,21 @@ def test_ids_are_incremented(client):
     second = create_task(client, "Second")
     assert (first["id"], second["id"]) == (1, 2)
 
+def test_task_lifecycle(client):
+    response = client.post("/tasks", json={"title": "Lifecycle task"})
+    assert response.status_code == 201
+    task_id = response.json()["id"]
+
+    response = client.patch(f"/tasks/{task_id}", json={"completed": True})
+    assert response.status_code == 200
+    assert response.json()["completed"] is True
+
+    response = client.delete(f"/tasks/{task_id}")
+    assert response.status_code == 204
+
+    response = client.get(f"/tasks/{task_id}")
+    assert response.status_code == 404
+
 
 # --- Update ------------------------------------------------------------------
 
@@ -168,3 +183,4 @@ def test_task_lifecycle(client):
     # 5. La consulter -> 404
     response = client.get(f"/tasks/{task_id}")
     assert response.status_code == 404
+
